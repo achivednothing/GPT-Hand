@@ -104,8 +104,8 @@ vector<DWORD> picture(HWND w, int width, int height) {
     check(painted, "window print failed");
     return rgb;
 }
-void validate(const vector<DWORD>& img, int width, int height) {
-    int amber = 0, cold = 0;
+void validate(const vector<DWORD>& img, int width, int height, bool copperOnly = false) {
+    int amber = 0, cold = 0, copper = 0;
     for (int y = 0; y < height; y++) {
         for (int x = 0; x < width; x++) {
             if (y < height / 3 || y >= height * 2 / 3 ||
@@ -115,6 +115,19 @@ void validate(const vector<DWORD>& img, int width, int height) {
         }
     }
     puts("  Pure black background confirmed");
+    if (width == 1920 && height == 1080) {
+        int first = height;
+        for (int y = 0; y < height && first == height; ++y) {
+            for (int x = 0; x < 720; ++x) {
+                if (((img[y * width + x] >> 16) & 255) > 90) {
+                    first = y;
+                    break;
+                }
+            }
+        }
+        printf("  Left hand anchor: y=%d\n", first);
+        check(first == 468, "whole image moved vertically");
+    }
     for (int y = height * 3 / 8; y < height * 5 / 8; y++) {
         for (int x = 0; x < width; x++) {
             DWORD p = img[y * width + x];
@@ -122,13 +135,20 @@ void validate(const vector<DWORD>& img, int width, int height) {
             if (x < width / 3 && r > 84 && r > b + 20) {
                 amber++;
             }
-            if (x > width * 42 / 100 && x < width * 58 / 100 && g > 80 && b > 80) {
-                cold++;
+            if (x > width * 42 / 100 && x < width * 58 / 100 && r > 90) {
+                if (b + 22 >= r && g > 80) {
+                    cold++;
+                } else if (r > b + 28 && r > g + 10) {
+                    copper++;
+                }
             }
         }
     }
-    printf("  lit amber and silver pixels: %d / %d\n", amber, cold);
-    check(amber > width * height / 400 && cold > width * height / 600, "hand or emblem missing");
+    printf("  lit amber/silver/copper pixels: %d / %d / %d\n", amber, cold, copper);
+    check(amber > width * height / 400, "hand missing");
+    const int limit = width * height / 600;
+    check(copperOnly ? copper > limit && cold < limit / 8 : cold > limit && copper < limit / 8,
+          "wrong or missing emblem");
 }
 PROCESS_MEMORY_COUNTERS_EX memory(HANDLE p) {
     PROCESS_MEMORY_COUNTERS_EX m = {};
@@ -142,7 +162,7 @@ void mainTest(bool longTest) {
           "Desktop validation requires one 16:9 display");
     {
         Run r(L"/s");
-        r.waitWindow(nullptr, L"GlyphLoop.Canvas");
+        r.waitWindow(nullptr, L"GPTHand.Canvas");
         auto img = picture(r.w, w, h);
         auto dt = GetTickCount64() - r.t;
         validate(img, w, h);
@@ -154,15 +174,20 @@ void mainTest(bool longTest) {
         validate(moved, w, h);
         check(img != moved, "frame not animated");
         if (longTest) {
-            pump(9100);
-            auto after = picture(r.w, w, h);
-            validate(after, w, h);
-            check(moved != after, "stale after first loop");
-            pump(715);
-            auto again = picture(r.w, w, h);
-            validate(again, w, h);
-            check(after != again, "playback stopped at wrap");
-            printf("Moving after wrap, elapsed: %llu ms.\n", GetTickCount64() - r.t);
+            const auto start = r.t + dt;
+            for (const unsigned ms : {3400u, 9850u, 10200u, 11100u}) {
+                while (GetTickCount64() < start + ms) {
+                    pump(8);
+                }
+                auto current = picture(r.w, w, h);
+                const auto t = GetTickCount64() - start;
+                printf("  %llu ms\n", t);
+                check(t < ms + 160, "sampling stalled");
+                validate(current, w, h);
+                check(current != moved, "motion stopped");
+                moved.swap(current);
+            }
+            puts("Fixed position and continued rotation after wrap: OK");
         }
         auto b = memory(r.pi.hProcess);
         printf("Private %zu -> %zu bytes; working set %zu bytes.\n", a.PrivateUsage, b.PrivateUsage,
@@ -175,7 +200,7 @@ void mainTest(bool longTest) {
     }
     {
         Run r(L"/S");
-        r.waitWindow(nullptr, L"GlyphLoop.Canvas");
+        r.waitWindow(nullptr, L"GPTHand.Canvas");
         pump(370);
         PostMessage(r.w, WM_MOUSEMOVE, 0, MAKELPARAM(12, 53));
         PostMessage(r.w, WM_MOUSEMOVE, 0, MAKELPARAM(100, 96));
@@ -188,7 +213,7 @@ void mainTest(bool longTest) {
                          180, nullptr, nullptr, GetModuleHandle(nullptr), nullptr);
         check(host != nullptr, "preview host");
         Run r(L"/p " + to_wstring(reinterpret_cast<UINT_PTR>(host)));
-        r.waitWindow(host, L"GlyphLoop.Canvas");
+        r.waitWindow(host, L"GPTHand.Canvas");
         auto a = picture(r.w, 320, 180);
         validate(a, 320, 180);
         pump(490);
@@ -225,7 +250,7 @@ int wmain(int argc, wchar_t** argv) {
         return 2;
     }
     path = file;
-    desk = L"GlyphProof_" + to_wstring(GetCurrentProcessId());
+    desk = L"GPTHandProof_" + to_wstring(GetCurrentProcessId());
     auto prior = GetThreadDesktop(GetCurrentThreadId());
     auto local = CreateDesktop(desk.c_str(), nullptr, nullptr, 0, GENERIC_ALL, nullptr);
     if (!local || !SetThreadDesktop(local)) {

@@ -1,4 +1,4 @@
-# Inside a GlyphLoop film
+# Inside GPT Hand
 
 `assets/contact.gly` is the rendered artwork, not a video container. The player reads it from Windows resource 101. Nothing is downloaded or decoded by a media player.
 
@@ -20,7 +20,7 @@ The first record paints all 38,400 cells. Subsequent records leave unlisted cell
 
 ## Why it works for this shot
 
-The center turns while most of the canvas stays black. *Contact* uses 1,208 distinct tiles. After the keyframe the average frame changes about 732 cells, or 1.9% of the grid. The complete film occupies 1,291,448 bytes. The player updates those cells in memory, then presents the full image with GDI. At native resolution it also shifts the composition vertically by a few scanlines over time; that motion is not stored in the file.
+The center turns while most of the canvas stays black. This edition uses 1,208 tiles. Excluding keyframes, an average frame changes about 732 cells, or 1.91% of the grid. The film occupies 1,291,448 bytes. The player updates those cells in memory and presents the full image with GDI at a fixed origin. Other display sizes use a centered, aspect-preserving fit.
 
 ## Authoring
 

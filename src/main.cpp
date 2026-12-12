@@ -1,4 +1,4 @@
-// GlyphLoop: fixed-rate, embedded ASCII film. No external files or decoders.
+// GPT Hand: fixed-rate, embedded ASCII film. No external files or decoders.
 #define NOMINMAX
 #include <windows.h>
 #include <windowsx.h>
@@ -10,12 +10,12 @@
 
 namespace {
 constexpr int W = 1920, H = 1080, C = 320, R = 120, FPS = 30, N = 300;
-constexpr auto cls = L"GlyphLoop.Canvas";
-constexpr auto title = L"GlyphLoop";
+constexpr auto cls = L"GPTHand.Canvas";
+constexpr auto title = L"GPT Hand";
 struct Movie {
     const DWORD *ink = nullptr, *frames[N] = {};
     DWORD pixels[H][W] = {};
-    int last = 0, dy = 0;
+    int last = 0;
     BITMAPINFO info = {};
     bool open(HINSTANCE app) {
         last = -1;
@@ -82,8 +82,6 @@ struct Movie {
                 }
             }
         }
-        // Shift the stationary parts by one scanline at a time across successive loops.
-        dy = 18 - std::abs(int((f / 19 + 18) % 72) - 36);
     }
     void paint(HDC dc, const RECT& box) {
         auto w = box.right - box.left, h = box.bottom - box.top;
@@ -91,13 +89,8 @@ struct Movie {
             return;
         }
         if (w == W && h == H) {
-            // Top-down DIB, wrap the black margin at the top/bottom without blurring the letters.
-            SetDIBitsToDevice(dc, box.left, box.top + dy, W, H, 0, 0, 0, H, pixels, &info,
+            SetDIBitsToDevice(dc, box.left, box.top, W, H, 0, 0, 0, H, pixels, &info,
                               DIB_RGB_COLORS);
-            if (dy) {
-                SetDIBitsToDevice(dc, box.left, box.top + dy + (dy > 0 ? -H : H), W, H, 0, 0, 0, H,
-                                  pixels, &info, DIB_RGB_COLORS);
-            }
         } else {
             const double scale = std::min(double(w) / W, double(h) / H);
             int tw = int(W * scale + .5), th = int(H * scale + .5);
@@ -285,7 +278,7 @@ int WINAPI wWinMain(HINSTANCE app, HINSTANCE, PWSTR args, int) {
     HWND handle = reinterpret_cast<HWND>(value);
     if (mode == L'c') {
         MessageBox(IsWindow(handle) ? handle : nullptr,
-                   L"GlyphLoop  /  Contact\n\n10-second silent loop  |  1920 x 1080  |  30 "
+                   L"GPT Hand\n\n10-second silent loop  |  1920 x 1080  |  30 "
                    L"fps\n\nMove the mouse or press a key to return.\nChange the wait time in "
                    L"Windows Screen Saver Settings.",
                    title, MB_OK | MB_ICONINFORMATION);

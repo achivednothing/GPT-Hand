@@ -28,10 +28,12 @@ class FilmTest(unittest.TestCase):
         self.assertTrue(0 < tiles < 65536)
         pos = 12
         lit = []
+        warm = []
         for _ in range(tiles):
             tile = data[pos : pos + TILE_BYTES]
             self.assertEqual(tile[3::4], b"\xff" * 54)
             lit.append(any(tile[i::4] != bytes(54) for i in range(3)))
+            warm.append(sum(tile[2::4]) > sum(tile[0::4]))
             pos += TILE_BYTES
         grid = bytearray(CELLS * 2)
         bright = [0, 0, 0]
@@ -40,7 +42,7 @@ class FilmTest(unittest.TestCase):
             (changes,) = struct.unpack_from("<I", data, pos)
             pos += 4
             self.assertTrue(0 < changes <= CELLS)
-            if frame == 0:
+            if frame % 300 == 0:
                 self.assertEqual(changes, CELLS)
             previous = -1
             for _ in range(changes):
@@ -51,6 +53,8 @@ class FilmTest(unittest.TestCase):
                 self.assertLess(glyph, tiles)
                 previous = cell
                 y, x = divmod(cell, COLS)
+                if lit[glyph] and 128 <= x < 194:
+                    self.assertEqual(warm[glyph], False, (frame, "emblem"))
                 if lit[glyph]:
                     self.assertTrue(48 <= y < 76, (frame, "background", x, y))
                     self.assertFalse(

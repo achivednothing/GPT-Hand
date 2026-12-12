@@ -1,4 +1,4 @@
-"""Encode Contact, the two-turn, 300-frame piece bundled with GlyphLoop.
+"""Encode Contact, the two-turn, 300-frame piece bundled with GPT Hand.
 
 This authoring tool is shot-specific. It is not needed to build or play the saver.
 """

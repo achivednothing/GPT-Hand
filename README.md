@@ -15,7 +15,7 @@
   <a href="docs/FORMAT.md">How it works</a>
 </p>
 
-A silver GPT knot rotates between two gold hands. Previously called GlyphLoop. Version 1.1 keeps the original artwork and removes the vertical movement of the whole frame. The background is pure black, even between letters. The GIF above is cropped for this page.
+In **GPT Hand**, two gold hands hold their position as the silver knot rotates between them. The background is pure black, even between letters. The GIF above is cropped for this page.
 
 The saver runs offline at **1920 × 1080 · 30 fps**. It needs no video player, font installation or background service. Windows starts it on demand and the process exits when you return.
 

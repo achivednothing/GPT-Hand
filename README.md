@@ -1,3 +1,4 @@
+<p align="center"><img src="docs/icon.png" width="96" height="96" alt="Silver ASCII knot"></p>
 <h1 align="center">GPT Hand</h1>
 <p align="center">Windows x64 · Colored ASCII · 10-second silent loop</p>
 

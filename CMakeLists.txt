@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(GPTHand VERSION 1.1.0 LANGUAGES CXX)
+project(GPTHand VERSION 1.1.1 LANGUAGES CXX)
 
 if(NOT WIN32 OR NOT MSVC OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
     message(FATAL_ERROR "Build GPTHand with a 64-bit MSVC toolchain and the Windows SDK.")

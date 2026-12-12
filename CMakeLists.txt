@@ -1,0 +1,46 @@
+cmake_minimum_required(VERSION 3.24)
+project(GlyphLoop VERSION 1.0.0 LANGUAGES CXX)
+
+if(NOT WIN32 OR NOT MSVC OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
+    message(FATAL_ERROR "Build GlyphLoop with a 64-bit MSVC toolchain and the Windows SDK.")
+endif()
+enable_language(RC)
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+
+function(configure_native target)
+    target_compile_features(${target} PRIVATE cxx_std_17)
+    target_compile_definitions(${target} PRIVATE UNICODE _UNICODE)
+    target_compile_options(${target} PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:/W4;/WX;/guard:cf;/utf-8>")
+    target_link_options(${target} PRIVATE /guard:cf /DYNAMICBASE /NXCOMPAT)
+    target_link_libraries(${target} PRIVATE user32 gdi32)
+endfunction()
+
+# Keep the resource and the chosen film together even with out-of-tree generators.
+file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/resources")
+configure_file(assets/contact.gly resources/contact.gly COPYONLY)
+configure_file(assets/glyphloop.ico resources/glyphloop.ico COPYONLY)
+file(SHA256 "${CMAKE_CURRENT_SOURCE_DIR}/assets/contact.gly" FILM_HASH)
+file(SHA256 "${CMAKE_CURRENT_SOURCE_DIR}/assets/glyphloop.ico" ICON_HASH)
+configure_file(src/GlyphLoop.rc.in resources/GlyphLoop.rc @ONLY)
+add_executable(GlyphLoop WIN32 src/main.cpp "${CMAKE_CURRENT_BINARY_DIR}/resources/GlyphLoop.rc")
+set_target_properties(GlyphLoop PROPERTIES SUFFIX ".scr")
+target_include_directories(GlyphLoop PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/resources")
+configure_native(GlyphLoop)
+
+include(CTest)
+if(BUILD_TESTING)
+    find_package(Python3 3.10 COMPONENTS Interpreter REQUIRED)
+    add_test(NAME film COMMAND "${Python3_EXECUTABLE}" -m unittest discover
+        -s "${CMAKE_CURRENT_SOURCE_DIR}/tests" -v)
+    add_test(NAME embedded COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/embedded.py" "$<TARGET_FILE:GlyphLoop>")
+endif()
+
+option(GLYPHLOOP_DESKTOP_TEST "Exercise the saver on a separate local Windows desktop" OFF)
+if(BUILD_TESTING AND GLYPHLOOP_DESKTOP_TEST)
+    add_executable(window_test tests/window_test.cpp)
+    configure_native(window_test)
+    target_link_libraries(window_test PRIVATE psapi)
+    add_test(NAME desktop COMMAND window_test "$<TARGET_FILE:GlyphLoop>" wrap)
+    set_tests_properties(desktop PROPERTIES TIMEOUT 40)
+endif()

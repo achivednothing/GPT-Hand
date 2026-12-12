@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.gly binary
+*.gif binary
+*.png binary
+*.ico binary
+*.rc text eol=crlf
